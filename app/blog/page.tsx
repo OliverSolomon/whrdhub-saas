@@ -5,9 +5,8 @@ import { SiteFooter } from "@/components/site-footer";
 import { createClient } from "@/lib/supabase/server";
 import { timeAgo } from "@/lib/utils";
 import { pageMeta } from "@/lib/seo";
-import { getMessages, getServerLanguage } from "@/lib/i18n/server";
+import { getMessages } from "@/lib/i18n/server";
 import { libraryMessages } from "@/lib/i18n/messages/library";
-import { LOCALE } from "@/lib/i18n/locale";
 import { CoverImage } from "@/components/cover-image";
 
 export const metadata = pageMeta({
