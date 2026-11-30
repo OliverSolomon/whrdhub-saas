@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentUser } from "@/lib/current-user";
 import { revalidatePath } from "next/cache";
+import { bodyFormat, storyText } from "@/lib/word-story";
 
 /** Notify every Hub admin that a new item is awaiting review. */
 async function notifyHubAdmins(kind: "post" | "blog", preview: string, author?: string | null) {
@@ -114,7 +115,7 @@ export async function createBlog(
   if (input.title.trim().length < 3) return { error: "Give your story a title." };
   const isHub = !!user.profile?.is_hub_admin;
   // Drafts can be a work in progress; anything going out for review needs body.
-  if (!opts.asDraft && input.body.replace(/<[^>]+>/g, "").trim().length < 30) {
+  if (!opts.asDraft && storyText(input.body).length < 30) {
     return { error: "Your story needs a little more content before it goes out." };
   }
 
@@ -127,8 +128,9 @@ export async function createBlog(
     organization_id: user.membership?.organization_id ?? null,
     county_network_id: user.profile?.county_network_id ?? null,
     title: input.title.trim(),
-    excerpt: input.excerpt.trim() || input.body.replace(/<[^>]+>/g, "").trim().slice(0, 160),
+    excerpt: input.excerpt.trim() || storyText(input.body).slice(0, 160),
     body: input.body.trim(),
+    body_format: bodyFormat(input.body),
     cover_image_url: input.cover_image_url || null,
     is_hub: isHub,
     status,
@@ -161,15 +163,16 @@ export async function updateOwnBlog(
   if (!["draft", "rejected"].includes(existing.status as string)) {
     return { error: "This story is in review or already published and can't be edited here." };
   }
-  if (opts.submit && input.body.replace(/<[^>]+>/g, "").trim().length < 30) {
+  if (opts.submit && storyText(input.body).length < 30) {
     return { error: "Your story needs a little more content before it goes out." };
   }
 
   const status = opts.submit ? "pending" : "draft";
   const update: Record<string, unknown> = {
     title: input.title.trim(),
-    excerpt: input.excerpt.trim() || input.body.replace(/<[^>]+>/g, "").trim().slice(0, 160),
+    excerpt: input.excerpt.trim() || storyText(input.body).slice(0, 160),
     body: input.body.trim(),
+    body_format: bodyFormat(input.body),
     cover_image_url: input.cover_image_url ?? null,
     status,
   };
@@ -265,7 +268,10 @@ export async function editContent(
           description: patch.description ?? patch.excerpt,
           cover_image_url: patch.cover_image_url ?? null,
         }
-    : { title: patch.title, excerpt: patch.excerpt, body: patch.body, cover_image_url: patch.cover_image_url ?? null };
+    : {
+        title: patch.title, excerpt: patch.excerpt, body: patch.body, cover_image_url: patch.cover_image_url ?? null,
+        ...(patch.body !== undefined ? { body_format: bodyFormat(patch.body) } : {}),
+      };
   const { error } = await supabase.from(table).update(update).eq("id", id);
   if (error) return { error: error.message };
   await logAudit(kind, id, "edited");

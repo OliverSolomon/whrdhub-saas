@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Loader2, Send, FileEdit, Eye, Pencil, Clock, CheckCircle2, XCircle, Type, ArrowLeft } from "lucide-react";
 import { Input, Label } from "@/components/ui/field";
-import { RichText, readingStats } from "@/components/editor/rich-text";
+import { readingStats } from "@/components/editor/rich-text";
+import { StoryBody } from "@/components/editor/story-body";
+import { StoryBodyView } from "@/components/blog/word-story-view";
 import { MediaUploader, type MediaItem } from "@/components/composer/media-uploader";
 import { cn } from "@/lib/utils";
 import { updateOwnBlog } from "@/app/actions/content";
-import { hubFile, hubFileHtml } from "@/lib/file-url";
+import { hubFile } from "@/lib/file-url";
 
 const STATE = {
   draft: { label: "Draft", icon: FileEdit, cls: "border-slate-200 bg-slate-50 text-slate-700", note: "Only you can see this. Save as you go, then submit when it's ready." },
@@ -68,7 +70,7 @@ export function StoryEditor({
         <div className="rounded-xl border border-line bg-surface p-6">
           <h1 className="text-2xl font-black text-ink">{title || "Untitled story"}</h1>
           {excerpt && <p className="text-muted mt-1">{excerpt}</p>}
-          <div className="blog-content mt-4" dangerouslySetInnerHTML={{ __html: hubFileHtml(body) }} />
+          <StoryBodyView body={body} className="mt-4" />
         </div>
       ) : (
         <>
@@ -89,7 +91,7 @@ export function StoryEditor({
               <div><Label>Title</Label><Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Story title" /></div>
               <div><Label>Summary <span className="text-muted font-normal">(shown in the feed)</span></Label><Input value={excerpt} onChange={(e) => setExcerpt(e.target.value)} placeholder="One line that draws readers in" /></div>
               <div><Label>Cover image</Label><MediaUploader value={cover} onChange={(v) => setCover(v.slice(-1))} /></div>
-              <div><Label>Your story</Label><RichText value={body} onChange={setBody} /></div>
+              <div><Label>Your story</Label><StoryBody value={body} onChange={setBody} title={title} /></div>
             </div>
           ) : (
             <article className="rounded-xl border border-line bg-surface p-6">
@@ -99,7 +101,7 @@ export function StoryEditor({
               )}
               <h1 className="text-2xl font-black text-ink">{title || "Untitled story"}</h1>
               {excerpt && <p className="text-muted mt-1">{excerpt}</p>}
-              <div className="blog-content mt-4" dangerouslySetInnerHTML={{ __html: hubFileHtml(body) || "<p>Nothing to preview yet.</p>" }} />
+              <StoryBodyView body={body} className="mt-4" empty="<p>Nothing to preview yet.</p>" />
             </article>
           )}
 
