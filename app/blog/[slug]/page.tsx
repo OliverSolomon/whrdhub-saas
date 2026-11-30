@@ -10,6 +10,8 @@ import { BlogGallery } from "@/components/blog/blog-gallery";
 import { createClient } from "@/lib/supabase/server";
 import { pageMeta, SITE_DESCRIPTION } from "@/lib/seo";
 import { hubFile, hubFileHtml } from "@/lib/file-url";
+import { isWordStory } from "@/lib/word-story";
+import { WordStoryView } from "@/components/blog/word-story-view";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
@@ -120,7 +122,9 @@ export default async function BlogReader({
           />
         )}
 
-        {/(<\/?[a-z][\s\S]*>)/i.test(blog.body as string) ? (
+        {isWordStory(blog.body as string) ? (
+          <WordStoryView body={blog.body as string} className="mt-8" />
+        ) : /(<\/?[a-z][\s\S]*>)/i.test(blog.body as string) ? (
           <div className="blog-content mt-8" dangerouslySetInnerHTML={{ __html: hubFileHtml(blog.body as string) }} />
         ) : (
           <div className="blog-content mt-8">

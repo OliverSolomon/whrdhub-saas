@@ -13,7 +13,8 @@ export interface OnboardingInput {
   terms_accepted: boolean;
   full_name: string;
   title?: string;
-  county_network_id: string;
+  /** Optional: a chapter can be chosen later. */
+  county_network_id?: string | null;
   // org: either join an existing org or create a new one
   organization_id?: string;
   new_org_name?: string;
@@ -55,7 +56,7 @@ export async function completeOnboarding(input: OnboardingInput) {
         email: user.email,
         full_name: input.full_name,
         title: input.title || null,
-        county_network_id: input.county_network_id,
+        county_network_id: input.county_network_id || null,
         hub_onboarded: true,
         hub_terms_accepted_at: new Date().toISOString(),
       },
@@ -85,7 +86,7 @@ export async function completeOnboarding(input: OnboardingInput) {
           name,
           slug,
           description: input.new_org_description || null,
-          county_network_id: input.county_network_id,
+          county_network_id: input.county_network_id || null,
           created_by: user.id,
           verification_status: "pending",
         })

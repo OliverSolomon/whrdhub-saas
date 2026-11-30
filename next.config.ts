@@ -20,12 +20,14 @@ const storageHost = (() => { try { return new URL(process.env.AWS_ENDPOINT_URL_S
 
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' https://unpkg.com${isDev ? " 'unsafe-eval'" : ""}`,
+  // 'wasm-unsafe-eval' lets the Word editor (WordCraft, WebAssembly) start; it does not allow eval.
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://unpkg.com${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline' https://unpkg.com",
   "img-src 'self' data: blob: https:",
   "media-src 'self' blob: https:",
   "font-src 'self' data:",
-  `connect-src 'self' https://${supabaseHost} wss://${supabaseHost}${dataApiHost ? ` https://${dataApiHost}` : ""}${storageHost ? ` https://${storageHost}` : ""}${isDev ? " ws://localhost:* http://localhost:*" : ""}`,
+  // cdn.jsdelivr.net: fonts the Word editor fetches when someone picks one.
+  `connect-src 'self' https://cdn.jsdelivr.net https://${supabaseHost} wss://${supabaseHost}${dataApiHost ? ` https://${dataApiHost}` : ""}${storageHost ? ` https://${storageHost}` : ""}${isDev ? " ws://localhost:* http://localhost:*" : ""}`,
   "frame-src https:",
   "worker-src 'self' blob:",
   "manifest-src 'self'",
@@ -33,6 +35,8 @@ const csp = [
   "base-uri 'self'",
   "form-action 'self'",
   "frame-ancestors 'none'",
+  // Blocked scripts are reported to the platform log (app/api/logs/csp, shown in /hub/logs).
+  "report-uri /api/logs/csp",
   ...(isDev ? [] : ["upgrade-insecure-requests"]),
 ].join("; ");
 

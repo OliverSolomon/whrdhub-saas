@@ -4,12 +4,14 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Save, Check, X, Pin, Eye, Pencil, Youtube, FileEdit, Clock, CheckCircle2, XCircle, Type } from "lucide-react";
 import { Input, Label } from "@/components/ui/field";
-import { RichText, readingStats } from "@/components/editor/rich-text";
+import { readingStats } from "@/components/editor/rich-text";
+import { StoryBody } from "@/components/editor/story-body";
+import { StoryBodyView } from "@/components/blog/word-story-view";
 import { MediaUploader, type MediaItem } from "@/components/composer/media-uploader";
 import { MediaBlock } from "@/components/feed/media-block";
 import { cn } from "@/lib/utils";
 import { editContent, reviewContent, togglePin } from "@/app/actions/content";
-import { hubFile, hubFileHtml } from "@/lib/file-url";
+import { hubFile } from "@/lib/file-url";
 
 interface Props {
   kind: "post" | "blog";
@@ -122,7 +124,7 @@ export function ContentEditor({ kind, id, status, pinned, initial, media = [] }:
               <div><Label>Title</Label><Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Story title" /></div>
               <div><Label>Summary <span className="text-muted font-normal">(shown in the feed)</span></Label><Input value={excerpt} onChange={(e) => setExcerpt(e.target.value)} placeholder="One line that draws readers in" /></div>
               <div><Label>Cover image</Label><MediaUploader value={cover} onChange={(v) => setCover(v.slice(-1))} /></div>
-              <div><Label>Story</Label><RichText value={body} onChange={setBody} /></div>
+              <div><Label>Story</Label><StoryBody value={body} onChange={setBody} title={title} /></div>
             </>
           )}
           {kind === "post" && (
@@ -144,7 +146,7 @@ export function ContentEditor({ kind, id, status, pinned, initial, media = [] }:
               )}
               <h1 className="text-2xl font-black text-ink">{title || "Untitled story"}</h1>
               {excerpt && <p className="text-muted mt-1">{excerpt}</p>}
-              <div className="blog-content mt-4" dangerouslySetInnerHTML={{ __html: hubFileHtml(body) || "<p class='text-muted'>Nothing to preview yet.</p>" }} />
+              <StoryBodyView body={body} className="mt-4" empty="<p class='text-muted'>Nothing to preview yet.</p>" />
             </>
           ) : (
             <>

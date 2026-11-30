@@ -11,6 +11,8 @@ import { generateUsername } from "@/lib/anonymous-username";
 import { safeNext, DEFAULT_NEXT } from "@/lib/safe-next";
 import { isStaffProfile, STAFF_HOME } from "@/lib/staff-landing";
 import { actionIp, rateLimit, tooMany } from "@/lib/rate-limit";
+import { noteSecurity } from "@/lib/monitoring/security";
+import { shortHash } from "@/lib/monitoring/events";
 
 /**
  * Signing in and signing up, on the server.
@@ -111,6 +113,10 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
 
   if (error) {
+    // Wrong password or unknown address: a security signal (the address itself is not kept).
+    if ((error.status ?? 400) < 500) {
+      await noteSecurity("sign-in", "Failed sign-in", ip, { bucket: "password", account: shortHash(email.toLowerCase()) }, "info");
+    }
     return { error: readableError(error.code, error.message, error.status) };
   }
 
@@ -148,7 +154,7 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
     return { error: "Enter your email and a password." };
   }
   if (kind === "member" && !fullName) {
-    return { error: "Tell us your name so your chapter knows who you are." };
+    return { error: "Tell us your name so the community knows who you are." };
   }
   if (password.length < 8) {
     return { error: "Please choose a password of at least eight characters." };

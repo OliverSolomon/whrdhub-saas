@@ -71,7 +71,7 @@ function YesNo({ value, onChange }: { value?: boolean; onChange: (v: boolean) =>
   );
 }
 
-const STEPS = ["Terms", "You", "Your organisation", "Femtorship"];
+const STEPS = ["Terms", "You", "Your chapter", "Femtorship"];
 
 export function OnboardingWizard({
   defaultName,
@@ -96,7 +96,8 @@ export function OnboardingWizard({
   const [countyId, setCountyId] = useState("");
 
   // step 2
-  const [orgMode, setOrgMode] = useState<"join" | "create">("join");
+  // A chapter is optional: people can choose one later from "Your chapter" in the sidebar.
+  const [orgMode, setOrgMode] = useState<"later" | "join" | "create">("later");
   const [orgId, setOrgId] = useState("");
   const [newOrgName, setNewOrgName] = useState("");
   const [newOrgDesc, setNewOrgDesc] = useState("");
@@ -123,11 +124,13 @@ export function OnboardingWizard({
     step === 0
       ? termsAccepted
       : step === 1
-        ? fullName.trim().length > 1 && countyId
+        ? fullName.trim().length > 1
         : step === 2
-          ? orgMode === "join"
-            ? !!orgId
-            : newOrgName.trim().length > 1
+          ? orgMode === "later"
+            ? true
+            : orgMode === "join"
+              ? !!orgId
+              : newOrgName.trim().length > 1
           : true;
 
   const submit = async () => {
@@ -137,7 +140,7 @@ export function OnboardingWizard({
       terms_accepted: termsAccepted,
       full_name: fullName.trim(),
       title: title.trim() || undefined,
-      county_network_id: countyId,
+      county_network_id: countyId || null,
       organization_id: orgMode === "join" ? orgId : undefined,
       new_org_name: orgMode === "create" ? newOrgName.trim() : undefined,
       new_org_description: orgMode === "create" ? newOrgDesc.trim() : undefined,
@@ -236,13 +239,13 @@ export function OnboardingWizard({
                 <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Lawyer, Advocate, Community organiser" />
               </div>
               <div>
-                <Label>County network</Label>
+                <Label>Your county <span className="text-muted font-normal">(optional)</span></Label>
                 <select
                   value={countyId}
                   onChange={(e) => setCountyId(e.target.value)}
                   className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple/30"
                 >
-                  <option value="">Choose your county...</option>
+                  <option value="">Not now</option>
                   <optgroup label="Live on the Hub">
                     {counties.filter((c) => c.is_active).map((c) => (
                       <option key={c.id} value={c.id}>{c.name}</option>
@@ -263,15 +266,23 @@ export function OnboardingWizard({
             <div className="space-y-5">
               <div>
                 <h1 className="text-2xl font-black text-ink flex items-center gap-2">
-                  <Building2 className="w-5 h-5 text-purple" /> Your organisation
+                  <Building2 className="w-5 h-5 text-purple" /> Your chapter
                 </h1>
                 <p className="text-sm text-muted mt-1">
-                  Join an organisation already on the Hub, or add a new one. New organisations are
-                  verified by the Hub before they go public.
+                  A chapter is an organisation in your county. Joining one lets you post and publish
+                  stories under its name. It is optional: you can choose one any time from
+                  &quot;Your chapter&quot; in the menu. New organisations are verified by the Hub before they go public.
                 </p>
               </div>
 
-              <div className="flex gap-2">
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <button
+                  type="button"
+                  onClick={() => setOrgMode("later")}
+                  className={cn("flex-1 rounded-xl border px-4 py-2.5 text-sm font-semibold", orgMode === "later" ? "bg-purple text-white border-purple" : "bg-surface border-line text-ink")}
+                >
+                  Not now
+                </button>
                 <button
                   type="button"
                   onClick={() => setOrgMode("join")}
@@ -288,7 +299,12 @@ export function OnboardingWizard({
                 </button>
               </div>
 
-              {orgMode === "join" ? (
+              {orgMode === "later" ? (
+                <p className="rounded-xl border border-line bg-paper px-4 py-3 text-sm text-muted">
+                  You can read the community, report and find a femtor without a chapter. Choose
+                  one later from &quot;Your chapter&quot; in the menu.
+                </p>
+              ) : orgMode === "join" ? (
                 <div>
                   <Label>Choose your organisation</Label>
                   <select

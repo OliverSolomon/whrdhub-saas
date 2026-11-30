@@ -6,6 +6,9 @@ import { getReportingAccess } from "@/lib/reporting-access";
 import { DashboardShell, type NavItem } from "@/components/dashboard/dashboard-shell";
 import { ChatFab } from "@/components/reporting/chat-fab";
 
+/** A server-rendered layout: "now" is the moment of the request. */
+const daysAgo = (d: number) => new Date(Date.now() - d * 86400_000).toISOString();
+
 export default async function HubLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login?next=/hub");
@@ -25,6 +28,11 @@ export default async function HubLayout({ children }: { children: React.ReactNod
   // Mentors who sent documents and are waiting to be checked (read with the service role: the table has no admin policy).
   const mentorsWaiting = isHubAdmin
     ? (await createAdminClient().from("mentor_verifications").select("user_id", { count: "exact", head: true }).eq("status", "under_review")).count ?? 0
+    : 0;
+  // Outages and attacks nobody has dealt with yet (platform logs, super admins only; 0 until 026 is applied).
+  const openCritical = isHubAdmin
+    ? (await createAdminClient().from("platform_events").select("id", { count: "exact", head: true }).eq("severity", "critical").is("resolved_at", null)
+        .gte("last_seen_at", daysAgo(7)).then((r) => r, () => ({ count: 0 }))).count ?? 0
     : 0;
   const [
     { count: postsPending },
@@ -86,6 +94,7 @@ export default async function HubLayout({ children }: { children: React.ReactNod
     { label: "Femtorship", href: "/hub/femtorship", icon: "femtorship", area: "Community", section: "Manage" },
     // Opens the public site with edit mode on (super administrators only; see app/edit-site/route.ts).
     ...(user.profile?.is_hub_admin ? ([{ label: "Edit website", href: "/edit-site", icon: "website", area: "Community", section: "Manage" }] as NavItem[]) : []),
+    ...(user.profile?.is_hub_admin ? ([{ label: "Platform logs", shortLabel: "Logs", href: "/hub/logs", icon: "logs", badge: openCritical || undefined, area: "Community", section: "Manage" }] as NavItem[]) : []),
     { label: "Mentors", href: "/hub/mentors", icon: "members", badge: mentorsWaiting || undefined, area: "Community", section: "Manage" },
 
     { label: "Deleted content", href: "/hub/deleted", icon: "deleted", area: "Community", secondary: true },

@@ -8,7 +8,7 @@ import { Input, Label } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 import { createPost, createBlog } from "@/app/actions/content";
 import { MediaUploader, type MediaItem } from "@/components/composer/media-uploader";
-import { RichText } from "@/components/editor/rich-text";
+import { StoryBody } from "@/components/editor/story-body";
 import { enqueue, requestBackgroundSync, type QueuedFile } from "@/lib/offline/outbox";
 import { MAX_UPLOAD_MB, tooLargeMessage } from "@/lib/upload-limits";
 import { useOnline } from "@/lib/use-online";
@@ -199,7 +199,7 @@ export function Composer({ isHub = false, onDone }: { isHub?: boolean; onDone?: 
             <Label>Cover image <span className="text-muted font-normal">(optional)</span></Label>
             <MediaUploader value={cover} onChange={(v) => setCover(v.slice(-1))} />
           </div>
-          <div><Label>Your story</Label><RichText value={blogBody} onChange={setBlogBody} placeholder="Write freely. Use the toolbar for headings, quotes, lists, links, and images." /></div>
+          <div><Label>Your story</Label><StoryBody value={blogBody} onChange={setBlogBody} title={title} placeholder="Write freely. Use the toolbar for headings, quotes, lists, links, and images." /></div>
         </div>
       )}
 

@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
+import { storyText } from "@/lib/word-story";
 
 /**
  * TipTap-powered rich text editor (ProseMirror). Emits HTML. Sticky toolbar,
@@ -149,7 +150,7 @@ function Toolbar({ editor, onLink, onImage, uploading }: { editor: Editor; onLin
 
 /** Words + estimated read time for a plain-text or HTML string. */
 export function readingStats(html: string): { words: number; minutes: number } {
-  const text = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  const text = storyText(html);
   const words = text ? text.split(" ").length : 0;
   return { words, minutes: Math.max(1, Math.round(words / 200)) };
 }

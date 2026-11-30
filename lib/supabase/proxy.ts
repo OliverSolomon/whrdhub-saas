@@ -24,6 +24,9 @@ const PUBLIC_PATHS = [
   // Machine callers authenticate themselves inside the route handler:
   // Africa's Talking (USSD), Meta (signed webhook) and the chat assistant.
   "/api/ussd", "/api/meta", "/api/chat", "/api/cron", "/share-target",
+  // Monitoring: the public health check for outside uptime monitors, and the browser's
+  // reports of blocked scripts (both check what they need themselves).
+  "/api/health", "/api/logs/csp",
   // Stored files. These objects are public by definition -- putting a session
   // check in front of them would hide published documents from the public they
   // were published for.

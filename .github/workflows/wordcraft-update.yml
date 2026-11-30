@@ -1,0 +1,106 @@
+# Keeps @gamine/wordcraft-react (the Word editor) on its newest release.
+#
+# Once a week (Monday 06:17 UTC), and whenever it is run by hand or sent a "wordcraft-released" event, this
+# checks npm. When a newer version is out it updates package.json and package-lock.json on a
+# branch, checks the code still type-checks against it, opens a pull request and merges it.
+# If the type-check fails, the pull request is opened but left for a person.
+#
+# Repository settings it needs:
+#   Settings > Actions > General > Workflow permissions: "Read and write permissions" and
+#   "Allow GitHub Actions to create and approve pull requests".
+#   Optional: Settings > General > "Allow auto-merge". With it, the pull request merges once
+#   any required checks pass; without it, the pull request is merged straight away.
+#   Optional: a repository variable WORDCRAFT_AUTO_MERGE=false to open the pull request only.
+#
+# A release can also trigger this at once (instead of waiting for the weekly check):
+#   gh api repos/<owner>/<repo>/dispatches -f event_type=wordcraft-released
+name: Keep WordCraft up to date
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+  repository_dispatch:
+    types: [wordcraft-released]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: wordcraft-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PACKAGE: "@gamine/wordcraft-react"
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Compare with the newest release
+        id: version
+        run: |
+          latest=$(npm view "$PACKAGE" version)
+          current=$(node -p "try { require('./package-lock.json').packages['node_modules/$PACKAGE']?.version ?? '' } catch { '' }")
+          declared=$(node -p "const p=require('./package.json'); (p.dependencies||{})['$PACKAGE'] ?? (p.devDependencies||{})['$PACKAGE'] ?? ''")
+          echo "latest=$latest" >> "$GITHUB_OUTPUT"
+          echo "current=$current" >> "$GITHUB_OUTPUT"
+          echo "declared=$declared" >> "$GITHUB_OUTPUT"
+          echo "Installed: ${current:-none}. Newest: $latest."
+
+      - name: Update the package
+        id: update
+        if: steps.version.outputs.declared != '' && steps.version.outputs.latest != steps.version.outputs.current
+        run: |
+          npm install "$PACKAGE@^${{ steps.version.outputs.latest }}" --save --ignore-scripts --no-audit --no-fund
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Check the code against it
+        id: check
+        if: steps.update.outputs.changed == 'true'
+        continue-on-error: true
+        run: npx --no-install tsc --noEmit
+
+      - name: Open and merge the pull request
+        if: steps.update.outputs.changed == 'true'
+        env:
+          LATEST: ${{ steps.version.outputs.latest }}
+          CURRENT: ${{ steps.version.outputs.current }}
+          AUTO_MERGE: ${{ vars.WORDCRAFT_AUTO_MERGE }}
+          CHECK: ${{ steps.check.outcome }}
+        run: |
+          branch="wordcraft/update-$LATEST"
+          base="${{ github.event.repository.default_branch }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add package.json package-lock.json
+          git commit -m "Update the Word editor (WordCraft) to $LATEST" -m "From ${CURRENT:-none} to $LATEST, by the Keep WordCraft up to date workflow. Changes: https://www.npmjs.com/package/$PACKAGE?activeTab=versions"
+          git push --force origin "$branch"
+          if [ "$CHECK" = "success" ]; then
+            note="The code type-checks against it."
+          else
+            note="**The type-check failed against this version**, so it was not merged: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          fi
+          if ! gh pr view "$branch" --json number >/dev/null 2>&1; then
+            gh pr create --base "$base" --head "$branch" \
+              --title "Update the Word editor (WordCraft) to $LATEST" \
+              --body "Updates \`$PACKAGE\` from ${CURRENT:-none} to $LATEST. $note Opened by the Keep WordCraft up to date workflow."
+          fi
+          if [ "$CHECK" != "success" ]; then
+            echo "::warning::The type-check failed against $LATEST; the pull request is left open for a person to look at."
+            exit 0
+          fi
+          if [ "$AUTO_MERGE" = "false" ]; then
+            echo "WORDCRAFT_AUTO_MERGE is false: leaving the pull request open."
+            exit 0
+          fi
+          gh pr merge "$branch" --squash --delete-branch --auto || gh pr merge "$branch" --squash --delete-branch
