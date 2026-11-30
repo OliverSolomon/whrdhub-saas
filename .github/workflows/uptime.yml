@@ -1,0 +1,86 @@
+# Watches the Hub from outside, every 10 minutes.
+#
+# A check that runs on the platform cannot report the platform being down, so this runs on
+# GitHub's machines. Each run calls /api/cron/monitor, which checks every service (database,
+# sign-in, storage, email, encryption keys), records changes, looks for attacks and alerts the
+# Hub super admins (see /hub/logs). If the site does not answer at all, or answers that people
+# cannot sign in or report, this run fails, and GitHub emails the repository's watchers. On the
+# first failure it also opens an issue (labelled "outage"), and closes it when the site is back.
+#
+# Repository settings it needs:
+#   Secret   CRON_SECRET  the same value as the CRON_SECRET environment variable on Vercel.
+#   Variable HUB_URL      the site's address, for example https://whrdhub.org (no trailing slash).
+# GitHub may pause scheduled workflows in a repository with no activity for 60 days; re-enable
+# it from the Actions tab if that happens.
+name: Uptime and attack watch
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      HUB_URL: ${{ vars.HUB_URL }}
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check the site
+        id: check
+        run: |
+          if [ -z "$HUB_URL" ]; then echo "::error::Set the HUB_URL repository variable."; exit 1; fi
+          code=000
+          for attempt in 1 2 3; do
+            if [ -n "$CRON_SECRET" ]; then
+              code=$(curl -sS -o body.json -w '%{http_code}' --max-time 60 \
+                -H "Authorization: Bearer $CRON_SECRET" -H "x-monitor-trigger: github-uptime" \
+                "$HUB_URL/api/cron/monitor" || echo 000)
+            else
+              code=$(curl -sS -o body.json -w '%{http_code}' --max-time 60 "$HUB_URL/api/health" || echo 000)
+            fi
+            [ "$code" = "200" ] && break
+            sleep 20
+          done
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "Answer: $code"; cat body.json 2>/dev/null || true; echo
+          if [ "$code" != "200" ]; then
+            summary=$(cat body.json 2>/dev/null | head -c 400 || true)
+            echo "summary=${summary//$'\n'/ }" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+
+      - name: Open an outage issue
+        if: failure()
+        run: |
+          open=$(gh issue list --repo "$GITHUB_REPOSITORY" --label outage --state open --json number --jq '.[0].number')
+          body="The uptime watch could not confirm the Hub is working.
+
+          Address: $HUB_URL
+          Answer: ${{ steps.check.outputs.code }}
+          Details: ${{ steps.check.outputs.summary }}
+          Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
+
+          000 means no answer at all (the site, Vercel or the network is down). 503 means the site answers but sign-in, the database or the encryption keys are not working: see /hub/logs if it opens."
+          if [ -z "$open" ]; then
+            gh label create outage --repo "$GITHUB_REPOSITORY" --color B60205 --description "The site is down" 2>/dev/null || true
+            gh issue create --repo "$GITHUB_REPOSITORY" --label outage --title "The Hub is down or not working" --body "$body"
+          fi
+          # While an issue is open, later failures only show as failed runs, so nobody gets an email every 10 minutes from the issue.
+
+      - name: Close the outage issue
+        if: success()
+        run: |
+          for n in $(gh issue list --repo "$GITHUB_REPOSITORY" --label outage --state open --json number --jq '.[].number'); do
+            gh issue close "$n" --repo "$GITHUB_REPOSITORY" --comment "Working again at $(date -u '+%Y-%m-%d %H:%M UTC')."
+          done

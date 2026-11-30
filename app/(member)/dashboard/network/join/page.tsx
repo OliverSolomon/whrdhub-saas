@@ -8,7 +8,7 @@ import { RowsSkeleton } from "@/components/ui/skeleton";
 import { JoinButton } from "@/components/network/join-button";
 import { VERIF_STATUS_META } from "@/lib/data";
 
-export const metadata = { title: "Join an organisation — WHRD Hub" };
+export const metadata = { title: "Your chapter — WHRD Hub" };
 
 /**
  * Find a chapter to join, by county.
@@ -24,11 +24,11 @@ export default async function JoinOrganisationPage() {
   return (
     <>
       <div className="mb-6">
-        <h1 className="text-2xl font-black text-ink">Join an organisation</h1>
+        <h1 className="text-2xl font-black text-ink">Your chapter</h1>
         <p className="mt-1 max-w-prose text-sm text-muted">
-          WHRD Hub is a network of county chapters. Joining one lets you post to the community
-          feed and publish stories under your chapter&apos;s name. Your reports stay private
-          either way — this changes nothing about them.
+          WHRD Hub is a network of county chapters. Joining one is optional: it lets you post to
+          the community feed and publish stories under your chapter&apos;s name. Your reports stay
+          private either way, and nothing about them changes.
         </p>
       </div>
       <Suspense fallback={<RowsSkeleton rows={5} />}>

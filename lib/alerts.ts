@@ -63,7 +63,7 @@ function describe(r: ReportRow): { title: string; body: string; path: string } {
   };
 }
 
-async function pushTo(userIds: string[], payload: { title: string; body: string; url: string; tag: string }) {
+export async function pushTo(userIds: string[], payload: { title: string; body: string; url: string; tag: string }) {
   if (!userIds.length || !configurePush()) return 0;
   const { data: subs } = await db().from("push_subscriptions").select("id, endpoint, p256dh, auth").in("user_id", userIds);
   if (!subs?.length) return 0;

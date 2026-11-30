@@ -35,6 +35,8 @@ const csp = [
   "base-uri 'self'",
   "form-action 'self'",
   "frame-ancestors 'none'",
+  // Blocked scripts are reported to the platform log (app/api/logs/csp, shown in /hub/logs).
+  "report-uri /api/logs/csp",
   ...(isDev ? [] : ["upgrade-insecure-requests"]),
 ].join("; ");
 

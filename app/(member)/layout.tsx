@@ -52,10 +52,20 @@ export default async function MemberLayout({ children }: { children: React.React
   }
   void pendingRequests;
 
+  // A chapter is optional for everyone with an account; this is where they choose one, any time.
+  const inChapter = !!user.membership;
+  const chapterItem: NavItem = {
+    label: inChapter ? "Your chapter" : "Join a chapter",
+    shortLabel: "Chapter",
+    href: "/dashboard/network/join",
+    icon: "organisations",
+  };
+
   const nav: NavItem[] = reporterOnly
     ? [
         { label: "My Reports", href: "/dashboard/reports", icon: "reports", badge: actioned || undefined, primary: true },
         { label: "Community", href: "/dashboard/feed", icon: "feed", primary: true },
+        chapterItem,
         { label: "Profile & account", shortLabel: "Account", href: "/profile", icon: "account", primary: true },
       ]
     : [
@@ -64,6 +74,7 @@ export default async function MemberLayout({ children }: { children: React.React
         { label: "Community Feed", shortLabel: "Feed", href: "/dashboard/feed", icon: "feed", section: "Your Hub", primary: true },
         { label: "My Reports", shortLabel: "Reports", href: "/dashboard/reports", icon: "reports", badge: actioned || undefined, section: "Your Hub", primary: true },
         { label: "Femtorship", href: "/mentorship", icon: "femtorship", section: "Your Hub", primary: true },
+        { ...chapterItem, section: "Your Hub" },
         ...(isOrgAdmin
           ? ([{
               label: "Your network",

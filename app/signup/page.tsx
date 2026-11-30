@@ -14,7 +14,7 @@ type Kind = "reporter" | "member" | "anonymous";
 
 const KINDS: { value: Kind; title: string; body: string; icon: typeof Megaphone }[] = [
   { value: "reporter", title: "Just report", body: "An email account to file and follow your reports. Nothing else.", icon: Megaphone },
-  { value: "member", title: "Join a chapter", body: "Be part of a county network: post, share stories and find a femtor.", icon: Users },
+  { value: "member", title: "Join the community", body: "Post, share stories and find a femtor. Choose a chapter now or later.", icon: Users },
   { value: "anonymous", title: "Stay anonymous", body: "No email, no name. We give you a username to keep.", icon: EyeOff },
 ];
 
