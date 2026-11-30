@@ -4,7 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { Pill } from "@/components/ui/pill";
 import { cn, timeAgo } from "@/lib/utils";
 import { RULES } from "@/lib/monitoring/detect";
-import { ResolveButton, RunChecksButton } from "@/components/hub/logs-actions";
+import { EmailDigestButton, ResolveButton, RunChecksButton } from "@/components/hub/logs-actions";
 
 export const metadata = { title: "Platform logs — WHRD Hub" };
 export const dynamic = "force-dynamic";
@@ -100,7 +100,10 @@ export default async function PlatformLogsPage({ searchParams }: { searchParams:
             and attacks also reach you as notifications.
           </p>
         </div>
-        <RunChecksButton />
+        <div className="flex flex-wrap items-center gap-2">
+          <EmailDigestButton />
+          <RunChecksButton />
+        </div>
       </div>
 
       {/* Overall */}
@@ -216,6 +219,7 @@ export default async function PlatformLogsPage({ searchParams }: { searchParams:
           <li>Security signals: failed sign-ins, requests turned away by the rate limits, scanners probing for WordPress, PHP or leaked config files, and scripts the browser blocked. Addresses are kept as a network prefix only.</li>
           <li>An attack is raised when, within 15 minutes: {RULES.map((r) => `${r.title.toLowerCase()} (${r.hits}+ events${r.addresses ? ` or ${r.addresses}+ addresses` : ""})`).join("; ")}.</li>
           <li>Every error a person meets in the browser is logged: error toasts, error messages that appear on the page after they do something, crashed pages and uncaught browser errors. Email addresses and phone numbers are taken out of the message first.</li>
+          <li>Every morning at 08:00 (Nairobi) a report of the last 24 hours is emailed to tech@whrdhub.org (or LOG_DIGEST_EMAILS) with a PDF copy attached. &quot;Email today&apos;s report&quot; sends it now.</li>
           <li>Errors are grouped by page and message, with a count of how often they happened. Events are kept for 90 days.</li>
         </ul>
       </details>
