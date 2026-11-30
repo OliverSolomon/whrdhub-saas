@@ -45,6 +45,9 @@ export function LanguageProvider({ children, initial = "en" }: { children: React
   const setLanguage = useCallback(
     (lang: Language) => {
       writeLanguage(lang);
+      // A choice someone made (any switcher), so the report form's first-visit language
+      // question (components/reporting/language-onboarding-modal.tsx) does not ask again.
+      try { localStorage.setItem("whrd-lang-chosen", "1"); } catch { /* private mode */ }
       // Re-render server components so their strings switch immediately.
       router.refresh();
       // Fire-and-forget: persists to the profile for signed-in users so other

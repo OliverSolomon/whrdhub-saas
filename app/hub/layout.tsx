@@ -133,7 +133,7 @@ export default async function HubLayout({ children }: { children: React.ReactNod
     <DashboardShell
       role="admin"
       userName={user.profile?.full_name || "Admin"}
-      userRole={isHubAdmin ? "Hub admin" : "Reporting defender"}
+      userRole={isHubAdmin ? "Hub admin" : access?.canAdminister ? "Reporting admin" : "Responder"}
       avatarUrl={user.profile?.avatar_url}
       nav={nav}
       title={isHubAdmin ? "Hub Console" : "Reporting Console"}

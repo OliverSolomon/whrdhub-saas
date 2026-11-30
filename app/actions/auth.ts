@@ -185,6 +185,8 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
       return { error: readableError(e, f?.code, f?.message ?? "", f?.status) };
     }
     userId = (data as { user?: { id: string } } | null)?.user?.id;
+    const { rememberDevice } = await import("@/lib/auth/session-device");
+    await rememberDevice((data as { token?: string } | null)?.token, userId);
   } catch (thrown) {
     const f = toFailure(thrown);
     return { error: readableError(e, f?.code, f?.message ?? "", f?.status) };

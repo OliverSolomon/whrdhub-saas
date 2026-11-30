@@ -30,6 +30,12 @@ const LOGO = "/main-logo.png";
  *   - The person, their settings and accessibility live in one menu at the
  *     bottom instead of being scattered across the screen.
  */
+const OFF_NAV_TITLES: [string, string][] = [
+  ["/dashboard/compose", "Share with the community"],
+  ["/dashboard/write", "Write a story"],
+  ["/dashboard/notifications", "Notifications"],
+];
+
 export function DashboardShell({
   role,
   userName,
@@ -68,7 +74,9 @@ export function DashboardShell({
   // The most specific match wins, so /hub/reporting/reports highlights Reports
   // rather than the Reporting overview.
   const activeItem = [...nav].sort((a, b) => b.href.length - a.href.length).find((n) => isActive(n.href));
-  const activeTitle = activeItem?.label ?? title;
+  // Pages reached from a button rather than the sidebar would otherwise be headed "Overview".
+  const offNavTitle = OFF_NAV_TITLES.find(([prefix]) => pathname === prefix || pathname.startsWith(prefix + "/"))?.[1];
+  const activeTitle = offNavTitle ?? activeItem?.label ?? title;
 
   // Areas: only when items declare one. The area you are in follows the page you are on.
   const areas = useMemo(() => [...new Set(nav.map((n) => n.area).filter(Boolean) as string[])], [nav]);
